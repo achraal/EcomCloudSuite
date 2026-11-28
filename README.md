@@ -178,12 +178,49 @@ Pour garantir la résolution des dépendances et de la configuration, lancez les
 
 ## 📸 Captures d'Écran et Preuves de Fonctionnement
 
-Les captures d'écran suivantes (disponibles dans le dossier [`screens/`](./screens)) illustrent le bon fonctionnement de l'infrastructure :
+Les captures d'écran suivantes (disponibles dans le dossier [`screens/`](./screens)) illustrent le bon fonctionnement de l'infrastructure et les tests de bout en bout :
 
-- **Registre Eureka (`test eureka.png`)** : Vue des microservices enregistrés en direct.
-- **Serveur de Configuration (`test config-service ...`)** : Réponses JSON validant la distribution des configurations profilées (`application`, `customer-service`, etc.).
-- **Routage Gateway (`test gateway ...`)** : Validation des requêtes transmises de bout en bout avec réécriture de chemins et équilibrage de charge.
-- **Agrégation Facturation (`test gateway billing-service api bills id.png`)** : Facture composite assemblant dynamiquement les entités clients et produits.
+### 1. Découverte de Services (Eureka Server)
+
+**Tableau de bord Eureka (`http://localhost:8761`)** — Enregistrement dynamique des microservices (`BILLING-SERVICE`, `CUSTOMER-SERVICE`, `GATEWAY-SERVICE`, `INVENTORY-SERVICE`) avec le statut `UP` :
+
+![Registre Eureka - Services enregistrés](./screens/test%20eureka.png)
+
+### 2. Serveur de Configuration Centralisé (Config Service)
+
+**Configuration globale par défaut (`http://localhost:7777/application/default`)** — Chargement des propriétés partagées depuis `config-repo/application.properties` :
+
+![Config Service - Configuration globale par défaut](./screens/test%20config-service%20application%20default.png)
+
+**Configuration spécifique du service client (`http://localhost:7777/customer-service/default`)** — Fusion de `customer-service.properties` et `application.properties` :
+
+![Config Service - Configuration customer-service](./screens/test%20config%20service%20customer-service%20default.png)
+
+**Accès au Config Service via l'API Gateway (`http://localhost:1111/config-service/application/default`)** — Vérification du routage vers `config-service` via la passerelle :
+
+![Gateway + Config Service - Configuration globale](./screens/test%20config-service%20gateway%20application%20default.png)
+
+**Paramètres dynamiques exposés par `customer-service` via le Gateway (`http://localhost:1111/customer-service/testConfig2`)** — Validation de l'injection des propriétés distribuées (`x`, `y`) :
+
+![Test Config - Paramètres customer-service via Gateway](./screens/test%20testConfig1%20gateway%20+%20config%20.png)
+
+### 3. Routage via API Gateway & Microservices Métier
+
+**Customer Service (`http://localhost:9999/customer-service/customers`)** — Liste HATEOAS des clients exposée via Spring Data REST et routée par la passerelle :
+
+![Gateway - Customer Service (Liste des clients)](./screens/test%20gateway%20customer-service%20products.png)
+
+**Inventory Service (`http://localhost:9999/inventory-service/api/products`)** — Catalogue des produits avec identifiants UUID exposés via la passerelle :
+
+![Gateway - Inventory Service (Liste des produits)](./screens/test%20gateway%20inventory-service%20api%20products.png)
+
+**Billing Service (`http://localhost:9999/billing-service/bills`)** — Liste brute HATEOAS des factures enregistrées :
+
+![Gateway - Billing Service (Liste brute des factures)](./screens/test%20gateway%20billing-service%20bills.png)
+
+**Facture complète agrégée (`http://localhost:9999/billing-service/api/bills/1`)** — Réponse composite assemblant la facture, les informations client (`customer-service`) et le détail des produits (`inventory-service`) via OpenFeign :
+
+![Gateway - Billing Service (Facture agrégée par ID)](./screens/test%20gateway%20billing-service%20api%20bills%20id.png)
 
 ---
 
